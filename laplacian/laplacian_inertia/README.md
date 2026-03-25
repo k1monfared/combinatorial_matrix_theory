@@ -1,349 +1,152 @@
+# Laplacian Inertias of Weighted Signed Graphs
 
-# Laplacian inertias of weighted signed graphs
+## Overview
 
-Sample usage of functions:
+This project provides a comprehensive SageMath library for studying the **inertia** of Laplacian matrices of weighted signed graphs. The inertia of a matrix is the triple $(n_+, n_0, n_-)$ counting the number of positive, zero, and negative eigenvalues. The central question is:
 
+> For a given signed graph $\Sigma$, what inertias $(n_+, n_0, n_-)$ are achievable by varying the positive edge weights?
+
+## Mathematical Background
+
+### Signed Graphs
+
+A **signed graph** $\Sigma = (G, \sigma)$ consists of:
+- An underlying graph $G = (V, E)$
+- A signing function $\sigma: E \to \{+, -\}$
+
+Edges labeled $+$ are drawn in **black** and edges labeled $-$ are drawn in **red** in the visualizations.
+
+### Signed Laplacian
+
+For a weighted signed graph with positive edge weights $w_{ij} > 0$, the **signed Laplacian** is:
+$$L(\Sigma, w)_{ij} = \begin{cases} -\sigma(ij) \cdot w_{ij} & \text{if } i \neq j \text{ and } ij \in E \\ 0 & \text{if } i \neq j \text{ and } ij \notin E \\ -\sum_{k \neq i} L_{ik} & \text{if } i = j \end{cases}$$
+
+The diagonal entries ensure that each row (and column) sums to zero.
+
+### Flexibility $\tau$
+
+The **flexibility** of a signed graph $\Sigma$ is:
+$$\tau(\Sigma) = n + c - c_+ - c_-$$
+
+where:
+- $n$ is the number of vertices
+- $c$ is the number of connected components of the underlying graph
+- $c_+$ is the number of connected components of the positive subgraph
+- $c_-$ is the number of connected components of the negative subgraph
+
+The flexibility determines the range of achievable inertias:
+- $c_- - c \leq n_- \leq n - c_+$
+- $c_+ - c \leq n_+ \leq n - c_-$
+- $n_+ + n_- + n_0 = n$
+
+### The Polynomial $M(\Gamma(t))$
+
+For a one-parameter family of signed Laplacians $L(t) = L_+ - t \cdot L_-$, the **flexibility polynomial** is:
+$$M(\Gamma(t)) = \frac{1}{n} \cdot \text{charPoly}(L(t))\bigg|_{x=0} = \frac{1}{n} \det(L(t))$$
+
+This polynomial encodes when the nullity changes, and its factorization reveals the structure of the eigenvalue crossings.
+
+### Labeled Spanning Trees
+
+The flexibility polynomial can also be expressed as a sum over **labeled spanning trees** $T$ of the signed graph:
+$$M(\Gamma(t)) = \sum_{T} \left(\prod_{e \in E^+(T)} w_e\right) \cdot \left(\prod_{e \in E^-(T)} (-t \cdot w_e)\right)$$
+
+grouping terms by the number of negative edges in each spanning tree.
+
+## Results
+
+![Laplacian Inertia Analysis](laplacian_inertia_result.png)
+
+The figure shows (for the signed complete graph $K_5$ with alternating signs):
+- **Top left**: The signed graph (black = positive edges, red dashed = negative edges).
+- **Top right**: The signed Laplacian matrix at $t = 1$.
+- **Bottom left**: Evolution of all eigenvalues as $t$ varies, showing crossings through zero.
+- **Bottom right**: The inertia triple $(n_+, n_0, n_-)$ as a function of $t$.
+
+![Flexibility Polynomial](flexibility_polynomial.png)
+
+The flexibility polynomial $M(\Gamma(t)) = \det(L_+ - tL_-)/n$ as a function of $t$. The zeros of this polynomial correspond to the values of $t$ where the signed Laplacian becomes singular.
+
+## Provided Functions (SageMath)
+
+### Graph Construction
+- `signed_graph(A)` -- Create a signed graph from a weighted adjacency matrix or dictionary
+- `plot_signed_graph(G)` -- Visualize with black/red edges and flexibility in the title
+
+### Graph Operations
+- `graph_dot(G, H, u, v)` -- Dot product of signed graphs (identification of vertices)
+- `graph_disjoint_union(G, H)` -- Disjoint union of signed graphs
+- `graph_wedge_plus(G, H)` / `graph_wedge_minus(G, H)` -- Wedge operations
+- `bicomplete_wedge_minus(m, n)` -- Construct $K_m \vee^- K_n$
+
+### Laplacian Analysis
+- `build_variables_laplacian(pos, neg)` -- Construct symbolic Laplacian with variable edge weights
+- `tau(G)` -- Compute flexibility, $c$, $c_+$, $c_-$
+- `emm_of_gamma_of_tee(B)` -- Compute the flexibility polynomial $M(\Gamma(t))$
+- `labeled_spanning_trees(G)` -- Enumerate all labeled spanning trees
+
+### Enumeration
+- `all_signed_graphs_with_tau(n)` -- All signed graphs on $n$ vertices (up to isomorphism) with their flexibilities
+- `sign_with_tau(G)` -- All possible signings of a given graph with their flexibilities
+- `all_graph_signings(G)` -- Generate all $2^m$ signings of a graph with $m$ edges
+
+## Usage (SageMath)
 
 ```python
-# load all functions
-
+# Load all functions
 all_functions = ! ls | grep .sage
 for function in all_functions:
     load(function)
-```
 
-### Create and plot a signed graph:
-From a its weighted signed adjacency matrix
-
-
-```python
-A = matrix(([[ 0, 1,-7,-7],
-             [ 1, 0, 1,-4],
-             [-7, 1, 0, 1],
-             [-7,-4, 1, 0]]))
-[G,GP,GN] = signed_graph(A)
+# Create and plot a signed graph from adjacency matrix
+A = matrix([[ 0, 1,-7,-7],
+            [ 1, 0, 1,-4],
+            [-7, 1, 0, 1],
+            [-7,-4, 1, 0]])
+[G, GP, GN] = signed_graph(A)
 plot_signed_graph(G)
-```
 
-
-
-
-![png](output_4_0.png)
-
-
-
-From the dict of its vertices and their incident positive and negative edges:
-
-
-```python
-pos = {1:[2], 3:[2,4]}
-neg = {1:[3,4], 2:[4]}
-[G,GP,GN] = signed_graph([pos,neg])
-plot_signed_graph(G)
-```
-
-
-
-
-![png](output_6_0.png)
-
-
-
-Evaluate the flexibility $\tau$, number of connected components $c$, and $c_\pm$:
-
-
-```python
+# Compute flexibility
 T = tau(G)
-print('tau = %s\n\
-c = %s\n\
-c+ = %s\n\
-c- = %s' %T)
-```
+print('tau = %s, c = %s, c+ = %s, c- = %s' % T)
 
-    tau = 3
-    c = 1
-    c+ = 1
-    c- = 1
-
-
-### Build Laplacian matrices for the signed graph
-
-
-```python
-pos = {0:[1,4], 1:[2],2:[3],3:[4]}
-neg = {0:[2,3],1:[3,4],2:[4]}
-
-[X,G,SA,cfs,vars]= build_variables_laplacian(pos, neg, x='a') # x is the letter to be chosen as variable name
-```
-
-The Laplacian matrix with variables in its entries:
-
-
-```python
-show(X)
-```
-
-
-![png](s1.png)
-
-
-The plot of the signed graph:
-
-
-```python
-plot_signed_graph(G,figsize=[2,2])
-```
-
-
-
-
-![png](output_14_0.png)
-
-
-
-The signed adjacency matrix:
-
-
-```python
-SA
-```
-
-
-
-
-    [ 0  1 -1 -1  1]
-    [ 1  0  1 -1 -1]
-    [-1  1  0  1 -1]
-    [-1 -1  1  0  1]
-    [ 1 -1 -1  1  0]
-
-
-
-list of coefficients of the $M(\Gamma(t))$
-
-
-```python
-for c in cfs:
-    show(c)
-    print('')
-```
-
-
-![png](s2.png)
-
-
-    
-
-
-This is not particularly useful as it is, but we can load some weights on it:
-
-
-```python
-var('t')
-W = matrix([[0,0,0,0,0],
-            [1,0,0,0,0],
-            [2,1,0,0,0],
-            [2,2,1,0,0],
-            [1,2,2,1,0]])
-w = matrix_weights_to_vector(W)
-L = matrix(ZZ,X(w).apply_map(lambda x: real(x)))
-```
-
-Here is the Laplacian matrix with that particular weights on the edges:
-
-
-```python
-L
-```
-
-
-
-
-    [ 2  1 -2 -2  1]
-    [ 1  2  1 -2 -2]
-    [-2  1  2  1 -2]
-    [-2 -2  1  2  1]
-    [ 1 -2 -2  1  2]
-
-
-
-And here are the coefficinets of $M(\Gamma(t))$ for the particular weights:
-
-
-```python
-for i,c in enumerate(cfs):
-    print('coefficient of t^%s: %s' %(i,c(w)))
-```
-
-    coefficient of t^0: 5.00000000000000
-    coefficient of t^1: -60.0000000000000
-    coefficient of t^2: 220.000000000000
-    coefficient of t^3: -240.000000000000
-    coefficient of t^4: 80.0000000000000
-
-
-### Some operations on graphs
-
-$G \cdot H$
-
-
-```python
-[G,GP,GN] = signed_graph(matrix(([[0,1,-7,-7],
-                [1,0,1,-4],
-                [-7,1,0,1],
-                [-7,-4,1,0]])))
-[H,HP,HN] = signed_graph(matrix(([[0,-1,-1],
-                [-1,0,1],
-                [-1,1,0]])))
-GH = graph_dot(G,H,0,2)
-plot_signed_graph(GH,figsize=[2,2])
-```
-
-
-
-
-![png](output_27_0.png)
-
-
-
-
-```python
-[G,GP,GN] = signed_graph(matrix(([[0,1,-7,-7],
-                [1,0,1,-4],
-                [-7,1,0,1],
-                [-7,-4,1,0]])))
-GH = [copy(G)]
-for i in range(4):
-    GH += [graph_dot(copy(GH[-1]),copy(G))]
-    plot_signed_graph(GH[-2],figsize=[2,2]).show()
-```
-
-
-![png](output_28_0.png)
-
-
-
-![png](output_28_1.png)
-
-
-
-![png](output_28_2.png)
-
-
-
-![png](output_28_3.png)
-
-
-$K_m \vee^- K_n$
-
-
-```python
-m = 3
-n = 3
-G = bicomplete_wedge_minus(m,n)
-plot_signed_graph(G)
-```
-
-
-
-
-![png](output_30_0.png)
-
-
-
-### Evaluating $M(\Gamma(t))$
-
-With all weights: $\pm 1$
-
-
-```python
+# Compute M(Gamma(t))
 M = emm_of_gamma_of_tee(G)
 show(M)
 ```
 
+## Jupyter Notebook
 
-<html><script type="math/tex; mode=display">\newcommand{\Bold}[1]{\mathbf{#1}}-81 \, {\left(t - 1\right)}^{4} t</script></html>
+The file `Laplacian inertias of weighted signed graphs.ipynb` contains a comprehensive interactive demonstration of all the functions, including:
+- Creating signed graphs from adjacency matrices and dictionaries
+- Computing Laplacian matrices with symbolic variables
+- Graph operations (dot product, wedge)
+- Evaluating $M(\Gamma(t))$ symbolically
+- Enumerating all signed graphs and their flexibilities
 
+## Files
 
-With a given weighting:
+### SageMath Library
+- `signed_graph.sage` -- Signed graph construction from matrices or dictionaries
+- `signed_ngbr_dict.sage` / `unsigned_ngbr_dict.sage` -- Neighbor dictionary utilities
+- `signed_graph_negative.sage` -- Negative part extraction
+- `plot_signed_graph.sage` -- Visualization with colored edges
+- `tau.sage` -- Flexibility computation
+- `build_variables.sage` / `build_variables_laplacian.sage` / `build_all_variables_laplacian.sage` -- Symbolic matrix construction
+- `emm_of_gamma_of_tee.sage` / `emm_of_gamma_of_t.sage` -- Flexibility polynomial
+- `labeled_spanning_trees.sage` -- Spanning tree enumeration
+- `product_of_edge_weights.sage` -- Product of weights over spanning trees
+- `number_of_negative_edges.sage` -- Count negative edges in a tree
+- `nonzero_condition.sage` / `evaluate_cfs.sage` -- Coefficient evaluation
+- `matrix_weights_to_vector.sage` -- Weight format conversion
+- `polynomial_derivatives.sage` -- Derivative computation
+- `omit_trailing_zeros.sage` -- Utility function
+- `graph_dot.sage` / `graph_disjoint_union.sage` / `graph_wedge_plus.sage` / `graph_wedge_minus.sage` / `bicomplete_wedge_minus.sage` -- Graph operations
+- `all_signings.sage` / `all_graph_signings.sage` / `all_signed_graphs_with_tau.sage` / `sign_with_tau.sage` -- Enumeration functions
+- `find_nowhere_zero_solutions.sage` / `solve_with_nonzero_solutions.sage` -- Solution finding
+- `draw_np_nm_lattice.sage` -- Lattice visualization
 
-
-```python
-M = emm_of_gamma_of_tee(L)
-show(M)
-```
-
-
-<html><script type="math/tex; mode=display">\newcommand{\Bold}[1]{\mathbf{#1}}5 \, {\left(4 \, t^{2} - 6 \, t + 1\right)}^{2}</script></html>
-
-
-### All signed graph on $n$ vertices and their flexibilities
-(Up to isomorphism)
-
-
-```python
-n = 3
-all_signed_graphs_with_tau(n,figsize=[2,2])
-```
-
-
-![png](output_37_0.png)
-
-
-
-![png](output_37_1.png)
-
-
-
-![png](output_37_2.png)
-
-
-
-![png](output_37_3.png)
-
-
-### All possible signings of the edges of a graph and their flexibilities
-(Up to isomorphism)
-
-
-```python
-n = 4
-G = graphs.CompleteGraph(n)
-sign_with_tau(G,figsize=[2,2])
-```
-
-    The following signings of the graph have tau = 0
-
-
-
-![png](output_39_1.png)
-
-
-    The following signings of the graph have tau = 1
-
-
-
-![png](output_39_3.png)
-
-
-    The following signings of the graph have tau = 2
-
-
-
-![png](output_39_5.png)
-
-
-
-![png](output_39_6.png)
-
-
-
-![png](output_39_7.png)
-
-
-    The following signings of the graph have tau = 3
-
-
-
-![png](output_39_9.png)
-
+### Notebook and Data
+- `Laplacian inertias of weighted signed graphs.ipynb` -- Interactive Jupyter/SageMath notebook
+- `output_*.png`, `s1.png`, `s2.png` -- Pre-generated output images from the notebook
+- `LICENSE` -- License file
